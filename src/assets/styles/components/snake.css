@@ -1,51 +1,202 @@
-*{
+body {
     margin: 0;
-    padding: 0;
-    background: #2e353d;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(ellipse at top, #1a3030, #0d161c 70%);
+    color: #f2f7f5;
 }
-.menuButton{
-    width: 150px;
-    padding: 15px;
-    margin: 10px;
-    color: white;
-    background: #007b32;
-    text-align: center;
-    cursor: pointer;
+
+main {
+    width: min(91vw, 490px, max(300px, 100svh - 224px));
+    padding: 20px 0;
 }
-.menuButton:hover{
-    background: #009641;
-}
-.schetvalue {
-    text-align: center;
-    color: white;
-    margin-top:10px;
-}
-#game{
-    border-collapse: collapse;
-    margin: 2% auto 0;
-}
-#menu{
+
+header, h1, .score, #menu, .controls, button {
     display: flex;
+    align-items: center;
     justify-content: center;
+    gap: 12px;
 }
-td.cell{
-    width: 20px;
-    height: 20px;
-    border: 1px dotted #eee;
-    border-collapse: collapse;
+
+header {
+    justify-content: space-between;
+    margin-bottom: 18px;
 }
-.food{
-    background: #00d021;
+
+h1 {
+    margin: 0;
+    font-size: clamp(26px, 6vw, 34px);
+    letter-spacing: -1px;
 }
-.snakeBody{
-    background: #e5e5e5;
+
+h1 svg {
+    width: 1.3em;
 }
-.snakeHead{
-    background: #9b0013;
+
+.score {
+    font-size: 19px;
+    color: #a4b7b7;
+    gap: 8px;
 }
-.disabled {
-    background: #7c7c7c;
+
+#schet {
+    color: white;
+    font-size: 24px;
 }
-.disabled:hover{
-    background: #7c7c7c;
+
+#game-wrap {
+    position: relative;
+    padding: 8px;
+    border-radius: 17px;
+    border: 1px solid #405953;
+    background: #152527;
+    box-shadow: 0 14px 40px #0003;
+}
+
+#game {
+    table-layout: fixed;
+    width: 100%;
+    border-spacing: 0;
+    overflow: hidden;
+    border-radius: 9px;
+}
+
+.cell {
+    padding: 0;
+    background: #213b38;
+}
+
+.row:nth-child(odd) .cell:nth-child(odd),
+.row:nth-child(even) .cell:nth-child(even) {
+    background: #26423e;
+}
+
+.cell::before, .apple {
+    content: "";
+    display: block;
+    aspect-ratio: 1;
+}
+
+.snakeHead::before, .snakeBody::before {
+    border-radius: 25%;
+    background: #76c94c;
+    box-shadow: inset 0 0 0 1px #223a36;
+}
+
+.snakeHead::before {
+    background: radial-gradient(circle at 32% 35%, #142023 9%, transparent 11%),
+                radial-gradient(circle at 68% 35%, #142023 9%, transparent 11%), #b3fa67;
+}
+
+.food::before, .apple {
+    background: url("../../img/apple.svg") center / contain no-repeat;
+}
+
+.apple {
+    width: 24px;
+}
+
+#result:not(:empty) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: max-content;
+    padding: 14px 18px;
+    background: #0c171c;
+    border-radius: 10px;
+    font-weight: 700;
+    box-shadow: 0 4px 20px #0005;
+}
+
+#menu {
+    margin: 18px 0;
+}
+
+button {
+    border: 1px solid #3a4c52;
+    border-radius: 12px;
+    background: #203038;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    touch-action: manipulation;
+}
+
+button:hover:not(:disabled) {
+    filter: brightness(1.15);
+}
+
+button:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.menuButton {
+    flex: 1;
+    gap: 8px;
+    padding: 0;
+    height: 48px;
+    font-weight: 700;
+}
+
+#playButton {
+    background: #a3ef60;
+    border-color: transparent;
+    color: #152316;
+}
+
+#playButton:not(:disabled)::before {
+    content: "";
+    border-left: 11px solid;
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+}
+
+#playButton.playing::before {
+    border: 0;
+    background: currentColor;
+    width: 12px;
+    height: 12px;
+}
+
+#playButton:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+#newGameButton::before {
+    content: "↻";
+    font: bold 22px sans-serif;
+}
+
+.controls {
+    gap: 6px;
+    color: #b0bec3;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 1px;
+}
+
+.controls span {
+    margin: 0 6px;
+    letter-spacing: normal;
+    color: #8d9da2;
+}
+
+.controls button {
+    width: 37px;
+    height: 33px;
+    border-radius: 7px;
+    padding: 0;
+    font: 20px sans-serif;
+    color: #e7eeee;
+}
+
+@media (pointer: coarse) {
+    .controls button {
+        width: 15%;
+        height: 46px;
+    }
 }

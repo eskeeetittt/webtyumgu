@@ -2,23 +2,44 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Document</title>
-    <link rel="stylesheet" href="/src/assets/styles/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Змейка</title>
+    <link rel="stylesheet" href="./assets/styles/style.css">
 </head>
 <body>
     <main>
+        <header>
+            <h1>
+                <svg viewBox="0 0 28 24" aria-hidden="true">
+                    <path fill="#a3ef60" d="M0 17h3v2h12v-4H6v-2H4V5h2V3h8V1h8v2h2v7h-9V8H9v2h9v2h2v9h-2v2H3v-2H0z"/>
+                    <path fill="#122019" d="M19 3h2v3h-2z"/>
+                    <path fill="#ff6868" d="M24 7h3V6h1v2h-4z"/>
+                </svg>
+                Змейка
+            </h1>
+            <div class="score" aria-label="Съедено яблок">
+                <span class="apple"></span>
+                <strong id="schet">0</strong> / <span id="goal"></span>
+            </div>
+        </header>
+
         <div id="game-wrap">
-          <table id="game"></table>
+            <table id="game" aria-label="Игровое поле"></table>
+            <div id="result" role="status"></div>
         </div>
+
         <div id="menu">
-          <div id="playButton" class="menuButton">Старт</div>
-          <div id="newGameButton" class="menuButton">Новая игра</div>
+            <button id="playButton" class="menuButton">Старт</button>
+            <button id="newGameButton" class="menuButton">Новая игра</button>
+        </div>
+        <div class="controls">
+            <button data-direction="left" aria-label="Влево">←</button>
+            <button data-direction="up" aria-label="Вверх">↑</button>
+            <button data-direction="down" aria-label="Вниз">↓</button>
+            <button data-direction="right" aria-label="Вправо">→</button>
+            <span>или</span> WASD
         </div>
     </main>
-
     <script src="./index.js"></script>
 </body>
 </html>

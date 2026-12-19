@@ -5,7 +5,7 @@
  * @property {int} rowsCount Количество строк.
  * @property {int} colsCount Количество колонок.
  * @property {int} speed Скорость змейки.
- * @property {int} winLength Длина змейки для победы.
+ * @property {int} winFoodCount Сколько яблок нужно съесть для победы.
  */
 const settings = {
   rowsCount: 21,
@@ -97,7 +97,7 @@ const config = {
     if (this.settings.winFoodCount < 5 || this.settings.winFoodCount > 50) {
       result.isValid = false;
       result.errors.push(
-        "Неверные настройки, значение winLength должно быть в диапазоне [5, 50]."
+        "Неверные настройки, значение winFoodCount должно быть в диапазоне [5, 50]."
       );
     }
 
@@ -155,31 +155,26 @@ const map = {
   render(snakePointsArray, foodPoint) {
     // Чистим карту от предыдущего рендера, всем занятым ячейкам оставляем только класс cell.
     for (const cell of this.usedCells) {
-      //console.log(cell);
       cell.className = "cell";
     }
     // Очищаем массив с занятыми ячейками, при отображении сейчас его соберем заново.
-    //this.usedCells = [];
+    this.usedCells = [];
     // Отображаем змейку.
-    console.log(snakePointsArray);
     snakePointsArray.forEach((point, idx) => {
       // Получаем элемент ячейки змейки по точке point.
       const snakeCell = this.cells[`x${point.x}_y${point.y}`];
       // Если первый элемент массива, значит это голова, иначе тело.
-      //console.log(snakeCell);
       snakeCell.classList.add(idx === 0 ? "snakeHead" : "snakeBody");
       // Добавляем элемент ячейки змейки в массив занятых точек на карте.
       this.usedCells.push(snakeCell);
     });
-    // Получаем элемент ячейки с едой по точке foodPoint.
-    const foodCell = this.cells[`x${foodPoint.x}_y${foodPoint.y}`];
-    // Отображаем еду.
-    foodCell.classList.add("food");
-    // Добавляем элемент ячейки еды в массив занятых точек на карте.
-    this.usedCells.push(foodCell);
-    //console.log(this.usedCells);
-    //Отрисовываем счетчик игрока
-    document.querySelector("#schet").innerHTML = snake.bodyLenght;
+    // После победы новое яблоко уже не нужно.
+    if (foodPoint) {
+      const foodCell = this.cells[`x${foodPoint.x}_y${foodPoint.y}`];
+      foodCell.classList.add("food");
+      this.usedCells.push(foodCell);
+    }
+    document.getElementById("schet").textContent = snake.bodyLenght;
   },
 };
 
@@ -202,6 +197,7 @@ const snake = {
    */
   init(startBody, direction) {
     this.body = startBody;
+    this.setBodyLength();
     this.direction = direction;
     this.lastStepDirection = direction;
   },
@@ -215,7 +211,6 @@ const snake = {
   },
   setBodyLength() {
     this.bodyLenght = this.getBody().length - 1;
-    console.log(this.bodyLenght);
   },
   /**
    * Отдает прошлое направление змейки.
@@ -239,7 +234,13 @@ const snake = {
   /**
    * Двигает змейку на один шаг.
    */
-  makeStep() {},
+  makeStep() {
+    // Добавляем новую голову и убираем последнюю клетку хвоста.
+    const head = this.getNextStepHeadPoint();
+    this.body.unshift(head);
+    this.body.pop();
+    this.lastStepDirection = this.direction;
+  },
 
   /**
    * Добавляет в конец тела змейки копию последнего элемента змейки.
@@ -262,7 +263,6 @@ const snake = {
   getNextStepHeadPoint() {
     // Получаем в отдельную переменную голову змейки.
     const firstPoint = this.body[0];
-    //console.log(firstPoint);
     // Возвращаем точку, где окажется голова змейки в зависимости от направления.
     switch (this.direction) {
       case "up":
@@ -331,7 +331,9 @@ const food = {
    * @param {{x: int, y: int}} point Точка, для проверки соответствия точке еды.
    * @returns {boolean} true, если точки совпали, иначе false.
    */
-  isOnPoint(point) {},
+  isOnPoint(point) {
+    return this.x === point.x && this.y === point.y;
+  },
 };
 
 /**
@@ -426,6 +428,8 @@ const game = {
   reset() {
     // Ставим статус игры в "остановлена".
     this.stop();
+    document.getElementById("result").textContent = "";
+    document.getElementById("goal").textContent = this.config.getWinFoodCount();
     // Инициализируем змейку.
     this.snake.init(this.getStartSnakeBody(), "up");
     // Ставим еду на карту в случайную пустую ячейку.
@@ -441,7 +445,6 @@ const game = {
     // Ставим статус в 'playing'.
     this.status.setPlaying();
     // Ставим интервал шагов змейки.
-    console.log(this.config.settings.speed);
     this.tickInterval = setInterval(
       () => this.tickHandler(),
       1000 / this.config.getSpeed()
@@ -472,32 +475,38 @@ const game = {
     clearInterval(this.tickInterval);
     // Меняем название кнопки в меню на "Игра закончена" и делаем ее неактивной.
     this.setPlayButton("Игра закончена", true);
+    const result = document.getElementById("result");
+    result.textContent = this.isGameWon() ? "Победа!" : "Змейка врезалась в себя";
   },
 
   /**
    * Обработчик события тика игры, когда змейка должна перемещаться.
    */
   tickHandler() {
-    // Если следующий шаг невозможен, то ставим игру в статус завершенный.
-    if (!this.canMakeStep()) {
-      return this.finish();
+    if (!this.status.isPlaying()) {
+      return;
     }
-    // Если следующий шаг будет на еду, то заходим в if.
-    if (this.food.isOnPoint(this.snake.getNextStepHeadPoint())) {
-      // Прибавляем к змейке ячейку.
+    if (!this.canMakeStep()) {
+      this.finish();
+      return;
+    }
+
+    const ateFood = this.food.isOnPoint(this.snake.getNextStepHeadPoint());
+    if (ateFood) {
+      // Копия хвоста сохранит длину при удалении последней клетки.
       this.snake.growUp();
-      //увеличиваем счетчик игры
       this.snake.setBodyLength();
-      // Ставим еду в свободную ячейку.
-      this.food.setCoordinates(this.getRandomFreeCoordinates());
-      // Если выиграли, завершаем игру.
+    }
+    this.snake.makeStep();
+
+    // Выбираем место для яблока после движения, когда голова уже на новой клетке.
+    if (ateFood) {
       if (this.isGameWon()) {
         this.finish();
+      } else {
+        this.food.setCoordinates(this.getRandomFreeCoordinates());
       }
     }
-    // Перемещаем змейку.
-    this.snake.makeStep();
-    // Отрисовываем что получилось после шага.
     this.render();
   },
 
@@ -511,10 +520,8 @@ const game = {
     const playButton = document.getElementById("playButton");
     // Меняем текст внутри кнопки на переданный.
     playButton.textContent = textContent;
-    // Если необходимо запретить нажатие кнопку - ставим класс disabled, иначе убираем класс disabled.
-    isDisabled
-      ? playButton.classList.add("disabled")
-      : playButton.classList.remove("disabled");
+    playButton.disabled = isDisabled;
+    playButton.classList.toggle("playing", this.status.isPlaying());
   },
 
   /**
@@ -542,6 +549,10 @@ const game = {
     document
       .getElementById("newGameButton")
       .addEventListener("click", (event) => this.newGameClickHandler(event));
+    // Экранные стрелки используют те же правила поворота, что и клавиатура.
+    for (const button of document.querySelectorAll("[data-direction]")) {
+      button.addEventListener("click", () => this.turn(button.dataset.direction));
+    }
     // При нажатии кнопки, если статус игры "играем", то вызываем функцию смены направления у змейки.
     document.addEventListener("keydown", (event) => this.keyDownHandler(event));
   },
@@ -550,14 +561,24 @@ const game = {
    * Отображает все для игры, карту, еду и змейку.
    */
   render() {
-    this.map.render(this.snake.getBody(), this.food.getCoordinates());
+    const foodPoint = this.isGameWon() ? null : this.food.getCoordinates();
+    this.map.render(this.snake.getBody(), foodPoint);
   },
 
   /**
    * Отдает случайную не занятую точку на карте.
    * @return {{x: int, y: int}} Точку с координатами.
    */
-  getRandomFreeCoordinates() {},
+  getRandomFreeCoordinates() {
+    let point;
+    do {
+      point = {
+        x: Math.floor(Math.random() * this.config.getColsCount()),
+        y: Math.floor(Math.random() * this.config.getRowsCount()),
+      };
+    } while (this.snake.isOnPoint(point));
+    return point;
+  },
 
   /**
    * Обработчик события нажатия на кнопку playButton.
@@ -584,14 +605,15 @@ const game = {
    * @param {KeyboardEvent} event
    */
   keyDownHandler(event) {
-    // Если статус игры не "играем", значит обрабатывать ничего не нужно.
-    if (!this.status.isPlaying()) {
-      return;
-    }
-    // Получаем направление змейки, больше мы не обрабатываем других нажатий.
     const direction = this.getDirectionByCode(event.code);
-    // Змейка не может повернуть на 180 градусов, поэтому делаем проверку, можем ли мы назначить направление.
-    if (this.canSetDirection(direction)) {
+    if (direction && this.status.isPlaying()) {
+      event.preventDefault();
+      this.turn(direction);
+    }
+  },
+
+  turn(direction) {
+    if (this.status.isPlaying() && this.canSetDirection(direction)) {
       this.snake.setDirection(direction);
     }
   },
@@ -625,20 +647,42 @@ const game = {
    * @param {string} direction Направление, которое проверяем.
    * @returns {boolean} true, если направление можно назначить змейке, иначе false.
    */
-  canSetDirection(direction) {},
+  canSetDirection(direction) {
+    const opposite = {
+      up: "down",
+      down: "up",
+      left: "right",
+      right: "left",
+    };
+    // Сравниваем с последним шагом даже при двух быстрых нажатиях.
+    const last = this.snake.getLastStepDirection();
+    return Object.hasOwn(opposite, direction) && direction !== opposite[last];
+  },
 
   /**
    * Проверяем произошла ли победа, судим по очкам игрока (длине змейки).
    * @returns {boolean} true, если игрок выиграл игру, иначе false.
    */
-  isGameWon() {},
+  isGameWon() {
+    return this.snake.bodyLenght >= this.config.getWinFoodCount();
+  },
 
   /**
    * Проверяет возможен ли следующий шаг.
    * @returns {boolean} true если следующий шаг змейки возможен, false если шаг не может быть совершен.
    */
-  canMakeStep() {},
+  canMakeStep() {
+    const next = this.snake.getNextStepHeadPoint();
+    const body = this.snake.getBody();
+    // Последняя клетка хвоста освободится во время этого шага.
+    for (let i = 0; i < body.length - 1; i++) {
+      if (body[i].x === next.x && body[i].y === next.y) {
+        return false;
+      }
+    }
+    return true;
+  },
 };
 
 // При загрузке страницы инициализируем игру.
-window.onload = game.init();
+game.init();
