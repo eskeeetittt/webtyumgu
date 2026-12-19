@@ -127,8 +127,6 @@ export const TicTacToe = {
 
   setGameEndStatus(message) {
     this.isGameEnd = true
-
-    // Даём браузеру время показать последний ход перед сообщением.
     this.alertTimer = setTimeout(() => {
       alert(message)
     }, 100)
